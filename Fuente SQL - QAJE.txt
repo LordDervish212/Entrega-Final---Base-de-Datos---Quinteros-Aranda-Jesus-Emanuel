@@ -1,0 +1,277 @@
+
+CREATE DATABASE BibliotecaDB CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE BibliotecaDB;
+
+-- Usuarios
+CREATE TABLE usuarios (
+  id_usuario INT PRIMARY KEY AUTO_INCREMENT,
+  nombre VARCHAR(200) NOT NULL,
+  email VARCHAR(200) NOT NULL UNIQUE,
+  telefono VARCHAR(50),
+  direccion VARCHAR(300),
+  fecha_registro DATE NOT NULL
+) ENGINE=InnoDB;
+
+-- Libros
+CREATE TABLE libros (
+  id_libro INT PRIMARY KEY AUTO_INCREMENT,
+  titulo VARCHAR(300) NOT NULL,
+  autor VARCHAR(200),
+  editorial VARCHAR(150),
+  ano_publicacion INT,
+  isbn VARCHAR(50) UNIQUE,
+  categoria VARCHAR(100),
+  descripcion TEXT
+) ENGINE=InnoDB;
+
+-- Ejemplares (cada ejemplar físico)
+CREATE TABLE ejemplares (
+  id_ejemplar INT PRIMARY KEY AUTO_INCREMENT,
+  libro_id INT NOT NULL,
+  estado ENUM('disponible','prestado','perdido','baja') DEFAULT 'disponible',
+  fecha_adquisicion DATE,
+  ubicacion VARCHAR(100),
+  FOREIGN KEY (libro_id) REFERENCES libros(id_libro)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- Cuotas (monto por mes/año)
+CREATE TABLE cuotas (
+  id_cuota INT PRIMARY KEY AUTO_INCREMENT,
+  mes TINYINT NOT NULL,
+  anio SMALLINT NOT NULL,
+  monto DECIMAL(10,2) NOT NULL,
+  UNIQUE KEY uq_mes_anio (mes, anio)
+) ENGINE=InnoDB;
+
+-- Pagos mensuales
+CREATE TABLE pagos (
+  id_pago INT PRIMARY KEY AUTO_INCREMENT,
+  usuario_id INT NOT NULL,
+  cuota_id INT NOT NULL,
+  fecha_pago DATE,
+  monto DECIMAL(10,2),
+  estado ENUM('pagado','pendiente') DEFAULT 'pendiente',
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id_usuario)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  FOREIGN KEY (cuota_id) REFERENCES cuotas(id_cuota)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- Prestamos
+CREATE TABLE prestamos (
+  id_prestamo INT PRIMARY KEY AUTO_INCREMENT,
+  usuario_id INT NOT NULL,
+  ejemplar_id INT NOT NULL,
+  fecha_prestamo DATE NOT NULL,
+  fecha_devolucion_prevista DATE,
+  fecha_devolucion_real DATE,
+  estado ENUM('activo','devuelto','retrasado','perdido') DEFAULT 'activo',
+  multa_aplicada DECIMAL(10,2) DEFAULT 0.00,
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id_usuario)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  FOREIGN KEY (ejemplar_id) REFERENCES ejemplares(id_ejemplar)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- Índices para búsquedas y rendimiento
+CREATE INDEX idx_usuarios_email ON usuarios(email);
+CREATE INDEX idx_libros_titulo ON libros(titulo);
+CREATE INDEX idx_ejemplares_libro_estado ON ejemplares(libro_id, estado);
+CREATE INDEX idx_prestamos_usuario_estado ON prestamos(usuario_id, estado);
+
+-- INITIAL DATA
+-- Usuarios: 10 usuarios con antiguedad promedio ~10 meses (hoy: 2025-12-05)
+INSERT INTO usuarios (nombre, email, telefono, direccion, fecha_registro) VALUES
+('Lucas Fernández','lucas.fernandez@example.com','+54-9-11-1111-0001','Córdoba 123','2025-02-10'),
+('María Gómez','maria.gomez@example.com','+54-9-11-1111-0002','Salta 45','2025-03-01'),
+('Carlos López','carlos.lopez@example.com','+54-9-11-1111-0003','Mendoza 78','2025-04-20'),
+('Ana Rodríguez','ana.rodriguez@example.com','+54-9-11-1111-0004','Rosario 22','2025-05-15'),
+('Pedro Martínez','pedro.martinez@example.com','+54-9-11-1111-0005','La Plata 9','2025-06-10'),
+('Sofía Pérez','sofia.perez@example.com','+54-9-11-1111-0006','Neuquén 101','2025-07-01'),
+('Javier Díaz','javier.diaz@example.com','+54-9-11-1111-0007','Salta 3','2025-08-05'),
+('Laura Silva','laura.silva@example.com','+54-9-11-1111-0008','Bahía 77','2025-09-12'),
+('Marcos Ortega','marcos.ortega@example.com','+54-9-11-1111-0009','San Juan 55','2025-10-18'),
+('Patricia Núñez','patricia.nunez@example.com','+54-9-11-1111-0010','Tucumán 2','2025-11-01');
+
+-- Libros: 10 libros
+INSERT INTO libros (titulo, autor, editorial, ano_publicacion, isbn, categoria, descripcion) VALUES
+('Cien Años de Soledad','Gabriel García Márquez','Sudamericana',1967,'978-84-376-0494-7','Narrativa','Novela clásica latinoamericana'),
+('Fundamentos de Bases de Datos','Abraham Silberschatz','Pearson',2019,'978-0-1234-5678-9','Informática','Texto universitario'),
+('Sapiens','Yuval Noah Harari','Debate',2011,'978-84-9992-220-1','Historia','Breve historia de la humanidad'),
+('El Aleph','Jorge Luis Borges','Emecé',1949,'978-950-04-0001-0','Narrativa','Relatos cortos'),
+('Introducción a la Física','David Halliday','Wiley',2014,'978-0-470-0000-1','Ciencia','Texto introductorio'),
+('La Odisea','Homero','Alianza',-800,'978-84-206-0002-4','Clásicos','Poema épico'),
+('Programación en Python','Eric Matthes','No Starch Press',2019,'978-1-68050-000-1','Informática','Aprendizaje práctico de Python'),
+('Historia de la Ciencia','John Gribbin','Crítica',2003,'978-84-0000-000-2','Historia','Desarrollo de la ciencia'),
+('Psicología Social','David Myers','Guilford',2010,'978-0-1234-0000-3','Ciencias Sociales','Conceptos de psicología social'),
+('Manual de Literatura','Rosa Blanco','Ediciones UA',2005,'978-987-00-0000-4','Literatura','Guía de análisis literario');
+
+-- Crear ejemplares (cada libro tendrá al menos 1-2 ejemplares)
+INSERT INTO ejemplares (libro_id, estado, fecha_adquisicion, ubicacion) VALUES
+(1,'disponible','2024-06-01','Sala A'),
+(1,'disponible','2024-06-01','Sala A'),
+(2,'disponible','2023-09-15','Sala B'),
+(3,'disponible','2022-01-10','Sala A'),
+(4,'disponible','2020-11-07','Sala C'),
+(5,'disponible','2021-03-20','Sala B'),
+(6,'disponible','2019-05-10','Sala D'),
+(7,'disponible','2024-02-02','Sala B'),
+(8,'disponible','2023-08-08','Sala C'),
+(9,'disponible','2022-12-12','Sala A'),
+(10,'disponible','2021-07-07','Sala D');
+
+-- Cuotas (ejemplo para meses recientes - importante: al menos una cuota por mes)
+INSERT INTO cuotas (mes, anio, monto) VALUES
+(10,2025, 1000.00),
+(11,2025, 1000.00),
+(12,2025, 1000.00); -- cuota actual diciembre 2025
+
+-- Pagos: algunos pagados, otros pendientes
+INSERT INTO pagos (usuario_id, cuota_id, fecha_pago, monto, estado) VALUES
+(1,1,'2025-10-05',1000.00,'pagado'),
+(2,1,'2025-10-10',1000.00,'pagado'),
+(3,1,NULL,1000.00,'pendiente'),
+(4,1,'2025-10-21',1000.00,'pagado'),
+(5,2,'2025-11-03',1000.00,'pagado'),
+(6,2,NULL,1000.00,'pendiente'),
+(7,3,NULL,1000.00,'pendiente'),
+(8,3,'2025-12-01',1000.00,'pagado'),
+(9,3,NULL,1000.00,'pendiente'),
+(10,3,'2025-12-02',1000.00,'pagado');
+
+-- Prestamos: algunos activos y devueltos
+INSERT INTO prestamos (usuario_id, ejemplar_id, fecha_prestamo, fecha_devolucion_prevista, fecha_devolucion_real, estado, multa_aplicada) VALUES
+(1,1,'2025-11-20','2025-11-27',NULL,'activo',0.00),
+(2,3,'2025-11-01','2025-11-08','2025-11-07','devuelto',0.00),
+(3,4,'2025-10-05','2025-10-12','2025-10-20','retrasado',240.00),
+(4,5,'2025-09-15','2025-09-22','2025-09-22','devuelto',0.00);
+
+-- Marcar por seguridad ejemplar 3 como prestado (coherencia)
+UPDATE ejemplares SET estado='prestado' WHERE id_ejemplar IN (1,3,4);
+
+-- FUNCION para calcular multa: 3% de la cuota por día de retraso.
+DELIMITER $$
+CREATE FUNCTION fn_calcular_multa(dias INT, cuota DECIMAL(10,2))
+RETURNS DECIMAL(10,2)
+DETERMINISTIC
+BEGIN
+  -- multa = dias * 0.03 * cuota
+  RETURN ROUND(dias * 0.03 * cuota, 2);
+END$$
+DELIMITER ;
+
+-- PROCEDIMIENTO para realizar préstamo
+DELIMITER $$
+CREATE PROCEDURE sp_realizar_prestamo (
+  IN p_usuario INT,
+  IN p_ejemplar INT,
+  IN p_fecha_prestamo DATE,
+  IN p_fecha_devolucion_prev DATE
+)
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error al realizar prestamo, rollback ejecutado';
+  END;
+
+  START TRANSACTION;
+    -- Verificar que ejemplar esté disponible
+    IF (SELECT estado FROM ejemplares WHERE id_ejemplar = p_ejemplar FOR UPDATE) != 'disponible' THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ejemplar no disponible';
+    END IF;
+
+    INSERT INTO prestamos (usuario_id, ejemplar_id, fecha_prestamo, fecha_devolucion_prevista, estado)
+      VALUES (p_usuario, p_ejemplar, p_fecha_prestamo, p_fecha_devolucion_prev, 'activo');
+
+    -- Marcar ejemplar como prestado
+    UPDATE ejemplares SET estado='prestado' WHERE id_ejemplar = p_ejemplar;
+  COMMIT;
+END$$
+DELIMITER ;
+
+-- PROCEDIMIENTO para procesar devolución
+DELIMITER $$
+CREATE PROCEDURE sp_procesar_devolucion (
+  IN p_prestamo INT,
+  IN p_fecha_devolucion DATE
+)
+BEGIN
+  DECLARE v_ejemplar INT;
+  DECLARE v_fecha_prev DATE;
+  DECLARE v_usuario INT;
+  DECLARE v_dias INT;
+  DECLARE v_cuota DECIMAL(10,2);
+  DECLARE v_multa DECIMAL(10,2);
+
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error al procesar devolucion, rollback ejecutado';
+  END;
+
+  START TRANSACTION;
+    SELECT ejemplar_id, fecha_devolucion_prevista, usuario_id
+      INTO v_ejemplar, v_fecha_prev, v_usuario
+    FROM prestamos WHERE id_prestamo = p_prestamo FOR UPDATE;
+
+    IF v_ejemplar IS NULL THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Prestamo no encontrado';
+    END IF;
+
+    -- Calcular dias de retraso
+    IF p_fecha_devolucion <= v_fecha_prev THEN
+      SET v_dias = 0;
+    ELSE
+      SET v_dias = DATEDIFF(p_fecha_devolucion, v_fecha_prev);
+    END IF;
+
+    -- Obtener cuota más reciente para el socio (se asume cuota actual por mes/año del pago pendiente)
+    SELECT monto INTO v_cuota FROM cuotas
+      ORDER BY anio DESC, mes DESC LIMIT 1;
+
+    SET v_multa = fn_calcular_multa(v_dias, v_cuota);
+
+    -- Actualizar préstamo
+    UPDATE prestamos
+      SET fecha_devolucion_real = p_fecha_devolucion,
+          estado = CASE WHEN v_dias > 0 THEN 'retrasado' ELSE 'devuelto' END,
+          multa_aplicada = v_multa
+    WHERE id_prestamo = p_prestamo;
+
+    -- Liberar ejemplar
+    UPDATE ejemplares SET estado='disponible' WHERE id_ejemplar = v_ejemplar;
+  COMMIT;
+END$$
+DELIMITER ;
+
+-- PROCEDIMIENTO para modificar cuota de un mes/año (consigna 6)
+DELIMITER $$
+CREATE PROCEDURE sp_modificar_cuota (
+  IN p_mes TINYINT,
+  IN p_anio SMALLINT,
+  IN p_monto DECIMAL(10,2)
+)
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error al modificar cuota, rollback ejecutado';
+  END;
+  START TRANSACTION;
+    INSERT INTO cuotas (mes, anio, monto)
+      VALUES (p_mes, p_anio, p_monto)
+    ON DUPLICATE KEY UPDATE monto = p_monto;
+  COMMIT;
+END$$
+DELIMITER ;
+
+-- Ejemplo de uso (opcional)
+-- CALL sp_realizar_prestamo(5, 2, '2025-12-01', '2025-12-08');
+-- CALL sp_procesar_devolucion(1, '2025-12-02');

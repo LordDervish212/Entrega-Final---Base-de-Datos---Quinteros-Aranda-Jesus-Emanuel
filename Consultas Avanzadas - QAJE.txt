@@ -1,0 +1,88 @@
+-----------------------------------------------------------------
+Obtener todos los préstamos activos con datos de usuario y libro:
+-----------------------------------------------------------------
+SELECT p.id_prestamo, u.id_usuario, u.nombre, l.titulo, p.fecha_prestamo, p.fecha_devolucion_prevista
+FROM prestamos p
+JOIN usuarios u ON p.usuario_id = u.id_usuario
+JOIN ejemplares e ON p.ejemplar_id = e.id_ejemplar
+JOIN libros l ON e.libro_id = l.id_libro
+WHERE p.estado = 'activo';
+
+
+
+---------------------------------------------------
+Producto (a modo de ejemplo): libros más prestados:
+---------------------------------------------------
+SELECT l.id_libro, l.titulo, COUNT(*) AS veces_prestado
+FROM prestamos pr
+JOIN ejemplares e ON pr.ejemplar_id = e.id_ejemplar
+JOIN libros l ON e.libro_id = l.id_libro
+GROUP BY l.id_libro, l.titulo
+ORDER BY veces_prestado DESC;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
